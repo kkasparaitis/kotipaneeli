@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes"><title>Kotipaneeli</title>
+<style>
+:root{--bg:#0b0d11;--card:#1c212a;--fg:#eef0f3;--mut:#9aa3b1;--lo:#2fbf7a;--mid:#e0a72c;--hi:#e65a4d;--acc:#2f6bff;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif}
+h1{font-size:18px;margin:0}h2{font-size:16px;margin:0 0 8px}
+main{flex:1;min-height:0;overflow:auto;padding:10px;display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;grid-auto-flow:row dense;grid-auto-rows:max-content}
+.cont{display:contents}
+.tile{background:var(--card);border-radius:18px;padding:12px;min-width:0;min-height:96px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;overflow:hidden;border:0;color:var(--fg);font:inherit;text-align:left}
+.wide{grid-column:1/-1}.tile b{font-size:19px}.mut{color:var(--mut);font-size:13px}
+.big{font-size:46px;font-weight:700;line-height:1.05}
+.tile.on:not(button){background:#e0a72c33}.alert{background:#e65a4d33;box-shadow:inset 0 0 0 2px var(--hi)}.hero{background:linear-gradient(135deg,color-mix(in srgb,var(--c),#000 25%),color-mix(in srgb,var(--c),#000 68%))}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+button,a.btn{font:inherit;border:0;border-radius:12px;padding:8px 14px;background:#ffffff18;color:var(--fg);text-decoration:none;cursor:pointer}
+button.tile{background:var(--card)}button.on,button.tile.on{background:var(--acc)}
+input,select,textarea{font:inherit;padding:7px;border-radius:8px;border:1px solid #fff3;background:var(--bg);color:var(--fg);width:160px;min-width:0}
+input[type=range]{width:100%;padding:0;accent-color:var(--acc)}
+.chart{flex:1;min-height:90px;display:flex;align-items:flex-end;gap:1px}.chart i{flex:1;min-width:0;border-radius:3px 3px 0 0}
+.strip{display:flex;height:14px;border-radius:7px;overflow:hidden}
+.arc{position:relative;text-align:center}.arc svg{width:100%;max-width:220px;max-height:150px}.arc .val{position:absolute;left:0;right:0;top:42%;font-size:36px;font-weight:700}
+.days{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}.days b{display:block}
+nav{display:flex;align-items:center;gap:10px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:#151922}
+nav .sp{flex:1}#clock{font-size:22px}nav button{font-size:18px}
+#settings{position:fixed;inset:0 0 60px;overflow:auto;background:var(--bg);padding:14px;z-index:2}#settings[hidden]{display:none}
+#settings section{background:var(--card);border-radius:16px;padding:14px;margin:0 auto 10px;max-width:640px}
+#settings label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
+main[data-page=home] .cont:not([data-p=home]) .tile:not(.alert),main[data-page=dev] .cont:not([data-p=dev]),main[data-page=info] .cont:not([data-p=info]){display:none}
+.tile.alert{order:-1}
+@media(max-width:700px){nav{gap:4px;padding-left:6px;padding-right:6px}nav .brand,#date,nav .sp{display:none}nav button{font-size:13px;padding:8px}#clock{margin-left:auto;font-size:16px}}
+@media(min-width:900px) and (orientation:landscape){
+ main{grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:150px}
+ .tile{grid-column:span 3;min-height:0;padding:10px 12px}
+ main[data-page=home]{grid-auto-rows:minmax(0,1fr);align-content:stretch}
+ main[data-page=home] .tile{grid-row:span 3}main[data-page=home] .tile.alert{grid-column:span 4;grid-row:span 1;gap:0}
+ main[data-page=home] .t-chart{grid-column:span 6}
+ main[data-page=dev] .t-rem,main[data-page=info] .t-rem,.t-wind{grid-row:span 2}
+ .arc svg,.arc{max-height:20vh}.arc .val{font-size:30px}.big{font-size:40px}}
+@media(min-width:900px) and (max-height:700px) and (orientation:landscape){.tile{padding:6px 10px;gap:1px;font-size:13px}.tile b{font-size:16px}.tile .big{font-size:32px}button{padding:5px 12px}}
+</style></head><body>
+<main id="cards" data-page="home"></main>
+<div id="settings" hidden><section><h1>Asetukset</h1></section><div id="forms"></div>
+<section><h2>Lisää palvelu</h2><label><select id="type"></select><button id="add">Lisää</button></label></section>
+<section><h2>Varmuuskopio</h2><p class="mut">Avaimia ja tunnuksia ei viedä.</p><textarea id="backup" rows="4" style="width:100%"></textarea>
+<button id="exp">Vie</button> <button id="imp">Tuo</button></section></div>
+<nav><b class="brand">Kotipaneeli</b><span class="sp"></span><button data-tab="home" class="on">🏠 Koti</button><button data-tab="dev">💡 Laitteet</button><button data-tab="info">ℹ️ Tiedot</button><button id="gear" aria-label="Asetukset">⚙️</button><span class="sp"></span><span class="mut" id="date"></span><span id="clock"></span></nav>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const num=(v,d)=>v===''||v==null||isNaN(+v)?d:+v;
+const fmt=n=>n.toFixed(2).replace('.',',');
+const hm=d=>d.toLocaleTimeString('fi-FI',{hour:'2-digit',minute:'2-digit'});
+const day=d=>d.toLocaleDateString('fi-FI',{weekday:'short',day:'numeric',month:'numeric'});
+const dec=n=>String(Math.round(n*10)/10).replace('.',',');
+const sky=k=>k==null?'🌡️':k===0?'☀️':k<=2?'⛅':k===3?'☁️':k<=48?'🌫️':k<=67?'🌧️':k<=77?'❄️':k<=82?'🌧️':k<=86?'🌨️':'⛈️';
+const ICON={price:'⚡',weather:'🌤️',ha:'🏠',calendar:'📆',frost:'🥶',grid:'🔌',rem:'🗓️',energy:'📈',wind:'💨',value:'📊',link:'🔗'};
+const tile=(cls,html,style='')=>`<div class="tile ${cls}" style="${style}">${html}</div>`;
+const row=(a,b)=>`<div class="row"><span>${a}</span><span>${b}</span></div>`;
+async function json(url,opt){const r=await fetch(url,opt);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+
+// ---------- PALVELUT: uusi palvelutyyppi = uusi lohko tähän ----------
+// fields: [avain, nimi, tyyppi, oletus]. load hakee tiedot, draw piirtää kortin.
+const TYPES={};
+function cheapest(l,n){let best=null;for(let i=0;i+n<=l.length;i++){const w=l.slice(i,i+n);
+ if(w[n-1].start-w[0].start!==(n-1)*9e5)continue;const avg=w.reduce((s,p)=>s+p.price,0)/n;
+ if(!best||avg<best.avg)best={avg,start:w[0].start,end:w[n-1].end}}return best}
+function heatPlan(prices,lim){
+ const sum={};for(const p of prices){const a=sum[day(p.start)]??=[0,0];a[0]+=p.price;a[1]++}
+ const m=prices.map(p=>{const a=sum[day(p.start)];return p.price-a[0]/a[1]>=lim?'save':'norm'});
+ for(let i=0;i<m.length;){if(m[i]!=='save'){i++;continue}let j=i;while(m[j]==='save')j++;
+  for(let k=i;k<j;k++)if(j-i<4||(k-i)%20>=12)m[k]='norm';i=j}
+ for(let i=1;i<m.length;i++)if(m[i]==='save'&&m[i-1]!=='save')
+  for(let k=i-1;k>=Math.max(0,i-8)&&m[k]==='norm'&&prices[k].price<prices[i].price-lim/2;k--)m[k]='pre';
+ return m}
+
+TYPES.price={name:'Pörssisähkö',every:60,
+ fields:[['margin','Marginaali snt','number','0.60'],['transfer','Siirto snt','number','0'],['tax','Sähkövero snt','number','0'],
+  ['boiler','Varaaja, h','number','3'],['car','Auton lataus, h','number','4'],['ready','Auto valmis klo','time','07:00'],
+  ['temp','Lämpötila °C','number','21'],['boost','Esilämmitys +°C','number','1'],['drop','Pudotus −°C','number','2'],['limit','Säästöraja snt','number','3']],
+ async load(){const d=await json('https://api.porssisahko.net/v2/latest-prices.json');
+  return d.prices.map(p=>{const s=new Date(p.startDate);return{price:p.price,start:s,end:new Date(+s+9e5)}}).sort((a,b)=>a.start-b.start)},
+ draw(c,raw){const x=num(c.margin,0)+num(c.transfer,0)+num(c.tax,0),all=raw.map(p=>({...p,price:p.price+x}));
+  const t=new Date(),fut=all.filter(p=>p.end>t),cur=all.find(p=>p.start<=t&&p.end>t);
+  if(!fut.length)return 'Hinnat ovat vanhentuneet.';
+  const s=fut.map(p=>p.price).sort((a,b)=>a-b),lo=s[s.length/3|0],hi=s[s.length*2/3|0],lv=v=>v<=lo?'lo':v<hi?'mid':'hi';
+  const level=cur?lv(cur.price):'mid',label={lo:'Halpaa nyt',mid:'Keskitasoa',hi:'Kallista nyt'}[level];
+  const lim=Math.max(.5,num(c.limit,3)),plan=heatPlan(all,lim),T=num(c.temp,21),up=num(c.boost,1),down=num(c.drop,2);
+  const M={pre:['Esilämmitys','mid',T+up,T],save:['Säästö','hi',T-down-1,T-.5],norm:['Normaali','lo',T-1,T]},seg=[];
+  all.forEach((p,i)=>{if(p.end<=t)return;const l=seg.at(-1);if(l&&l.m===plan[i])l.end=p.end;else seg.push({m:plan[i],start:p.start,end:p.end})});
+  const now=seg[0],cf=M[now.m],max=Math.max(1,...fut.map(p=>p.price));
+  const times=[['boiler','🚿 Varaaja'],['car','🚗 Auton lataus']].map(([k,n])=>{let l=fut,txt='';
+   if(k==='car'&&c.ready){const [H,Mi]=c.ready.split(':').map(Number),d=new Date(t);d.setHours(H,Mi,0,0);if(d<=t)d.setDate(d.getDate()+1);
+    if(all.at(-1).end<d)txt='Odottaa hintoja';else l=fut.filter(p=>p.end<=d)}
+   const q=Math.round(num(c[k],0)*4),w=!txt&&q>0&&cheapest(l,q);
+   return `<div><div>${n}</div><b>${txt||(w?`${hm(w.start)}–${hm(w.end)}`:'–')}</b><div class="mut">${w?`${day(w.start)} · ${fmt(w.avg)} snt`:''}</div></div>`}).join('');
+  const f=Math.min(1,Math.max(0,(T-15)/10)),arc='M25 120A75 75 0 1 1 175 120';
+  const dstat=off=>{const d=new Date(t);d.setDate(d.getDate()+off);const l=all.filter(p=>p.start.toDateString()===d.toDateString());
+   return l.length>=80&&{avg:l.reduce((a,p)=>a+p.price,0)/l.length,w:l}};
+  const td=dstat(0),tm=dstat(1);let tom='<span>📅 Huomenna</span><span class="mut">Koko päivän hinnat eivät ole vielä saatavilla.</span>';
+  if(tm){let worst=null;for(let i=0;i+12<=tm.w.length;i++){const a=tm.w.slice(i,i+12).reduce((x,p)=>x+p.price,0)/12;if(!worst||a>worst.a)worst={a,s:tm.w[i].start,e:tm.w[i+11].end}}
+   const diff=td?tm.avg-td.avg:null;
+   tom=`<span>📅 Huomenna</span><b>keskim. ${fmt(tm.avg)} snt</b><span class="mut">${diff==null?'':Math.abs(diff)<.5?'Suunnilleen kuin tänään':fmt(Math.abs(diff))+' snt '+(diff>0?'kalliimpi':'halvempi')+' kuin tänään'}</span><span class="mut">Kallein 3 h: ${hm(worst.s)}–${hm(worst.e)} (${fmt(worst.a)} snt)</span>`}
+  return tile('t-hero hero wide',`<span>⚡ ${label}</span><div class="big">${cur?fmt(cur.price):'–'}</div><span>snt/kWh</span><span class="mut" style="color:#fff">Lämmitys: ${cf[0]}</span>`,`--c:var(--${level})`)+
+  tile('t-thermo wide',`<span class="mut">Lämmityksen tavoite</span><div class="arc"><svg viewBox="0 0 200 140"><path d="${arc}" fill="none" stroke="#ffffff22" stroke-width="12" stroke-linecap="round"/><path d="${arc}" pathLength="100" stroke-dasharray="${f*100} 100" fill="none" stroke="var(--acc)" stroke-width="12" stroke-linecap="round"/></svg><div class="val">${dec(T)}°</div></div><div class="row"><button data-act="temp|-0.5">−</button><span class="mut">patterit ${dec(cf[2])}° · pumppu ${dec(cf[3])}°</span><button data-act="temp|0.5">+</button></div>`)+
+  tile('t-times wide',times)+tile('t-tomorrow wide',tom)+
+  tile('t-chart wide',`<span>Hinta</span><div class="chart">${fut.map(p=>`<i title="${hm(p.start)}: ${fmt(p.price)}" style="height:${Math.max(3,p.price/max*100)}%;background:var(--${lv(p.price)})"></i>`).join('')}</div><div class="row mut">${[0,.25,.5,.75].map(x=>`<span>${hm(fut[fut.length*x|0].start)}</span>`).join('')}<span>${hm(fut.at(-1).end)}</span></div><span class="mut">Ylin ${fmt(max)} snt · Porssisahko.net</span>`)+
+  tile('t-sched wide',`<span>Lämmitysaikataulu</span><div class="strip">${seg.map(g=>`<i style="flex:${g.end-Math.max(g.start,t)} 1 0;background:var(--${M[g.m][1]})"></i>`).join('')}</div>`+seg.slice(0,3).map(g=>row(`<b style="font-size:15px;color:var(--${M[g.m][1]})">${M[g.m][0]}</b>`,`<span class="mut">${hm(g.start)}–${hm(g.end)}</span>`)).join(''))}};
+
+TYPES.weather={name:'Sää',every:30,fields:[['city','Paikkakunta','text','']],
+ async load(c){if(!c.city)return null;const g=await json('https://geocoding-api.open-meteo.com/v1/search?count=1&language=fi&name='+encodeURIComponent(c.city));
+  const p=g.results?.[0];if(!p)throw new Error('paikkaa ei löydy');
+  return {p,w:await json(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_min,temperature_2m_max&wind_speed_unit=ms&timezone=auto&forecast_days=3`)}},
+ draw(c,d){if(!d)return 'Kirjoita paikkakunta asetuksiin.';const w=d.w;
+  return tile('t-weather wide',`<span>${sky(w.current.weather_code)} Sää</span><div><div class="big">${esc(dec(w.current.temperature_2m))} °C</div><div class="mut">${esc(d.p.name)} · tuuli ${esc(dec(w.current.wind_speed_10m))} m/s</div></div><div class="days">`+
+   w.daily.time.map((t,i)=>`<div>${day(new Date(t+'T12:00'))}<b>${sky(w.daily.weather_code?.[i])}</b><span class="mut">${Math.round(w.daily.temperature_2m_min[i])}…${Math.round(w.daily.temperature_2m_max[i])} °C</span></div>`).join('')+'</div><div class="mut">Open-Meteo.com</div>')}};
+
+TYPES.ha={name:'Laitteet (Home Assistant)',every:.5,
+ fields:[['url','Osoite (https://…)','url',''],['token','Pitkäaikainen tunnus','password',''],['ids','Laitteet, pilkulla (light.olohuone)','text','']],
+ async load(c){if(!c.url||!c.token||!c.ids)return null;const base=c.url.replace(/\/+$/,''),h={Authorization:'Bearer '+c.token};
+  return Promise.all(c.ids.split(',').map(s=>s.trim()).filter(Boolean).map(id=>json(`${base}/api/states/${encodeURIComponent(id)}`,{headers:h}).catch(e=>({entity_id:id,state:'virhe '+e.message}))))},
+ draw(c,d){if(!d)return 'Täytä osoite, tunnus ja laitteet asetuksiin.';
+  return d.map(e=>{const dom=e.entity_id.split('.')[0],id=esc(e.entity_id),a=e.attributes||{},nm=esc(a.friendly_name||e.entity_id),
+    ic={light:'💡',switch:'🔌',fan:'🌀',lock:'🔒',sensor:'🌡️',camera:'📷',alarm_control_panel:'🚨',media_player:'🎵'}[dom]||'⚙️',on=e.state==='on';
+   if(dom==='media_player')return tile('',`<div class="mut">${ic} ${nm} · ${esc(a.media_title||e.state)}</div><div class="row"><button data-act="media_previous_track|${id}">⏮</button><button data-act="media_play_pause|${id}">⏯</button><button data-act="media_next_track|${id}">⏭</button></div>`);
+   if(dom==='light'&&/^(on|off)$/.test(e.state))return tile('',`<div class="row"><span>${ic} ${nm}</span><button class="${on?'on':''}" data-act="toggle|${id}">${on?'Päällä':'Pois'}</button></div><input type="range" min="1" max="100" value="${Math.round((a.brightness||0)/2.55)||1}" data-dim="${id}" aria-label="Kirkkaus">`);
+   if(/^(switch|fan|input_boolean)$/.test(dom)&&/^(on|off)$/.test(e.state))return `<button class="tile ${on?'on':''}" data-act="toggle|${id}"><span>${ic} ${nm}</span><b>${on?'Päällä':'Pois'}</b></button>`;
+   if(dom==='binary_sensor'){const k={moisture:['💧','VUOTO','Kuiva'],smoke:['🔥','SAVUA','Ei savua'],door:['🚪','Auki','Kiinni'],window:['🪟','Auki','Kiinni'],garage_door:['🚗','Auki','Kiinni']}[a.device_class]||['⚙️','Päällä','Pois'];
+    const txt=e.state==='on'?k[1]:e.state==='off'?k[2]:'Ei tietoa';
+    return tile(e.state==='on'&&['moisture','smoke'].includes(a.device_class)?'alert':e.state!=='off'?'on':'',`<span>${k[0]} ${nm}</span><b>${txt}</b>`)}
+   return tile('',`<span>${ic} ${nm}</span><b>${esc(e.state+' '+(a.unit_of_measurement||''))}</b>`)}).join('')},
+ async act(c,a){const [svc,id,val]=a.split('|'),dom=svc==='toggle'?'homeassistant':svc==='turn_on'?'light':'media_player';
+  await json(c.url.replace(/\/+$/,'')+`/api/services/${dom}/${svc}`,{method:'POST',headers:{Authorization:'Bearer '+c.token,'Content-Type':'application/json'},body:JSON.stringify({entity_id:id,...(val?{brightness_pct:+val}:{})})})}};
+
+TYPES.wind={name:'Tuuliennuste (Fingrid)',every:60,fields:[['key','API-avain','password','']],
+ async load(c){if(!c.key)return null;const a=new Date(),b=new Date(+a+72*36e5);
+  return (await json(`https://data.fingrid.fi/api/datasets/245/data?startTime=${a.toISOString()}&endTime=${b.toISOString()}&pageSize=1000&sortOrder=asc`,{headers:{'x-api-key':c.key}})).data},
+ draw(c,d){if(!d)return 'Lisää API-avain asetuksiin (data.fingrid.fi).';const days={};
+  for(const p of d)(days[day(new Date(p.startTime))]??=[]).push(p.value);
+  return tile('t-wind wide','<span>💨 Tuuliennuste</span>'+Object.entries(days).slice(0,4).map(([k,v])=>row(k,Math.round(v.reduce((s,n)=>s+n,0)/v.length)+' MW')).join('')+'<span class="mut">Fingrid, CC BY 4.0</span>')}};
+
+TYPES.value={name:'Oma tietolähde (JSON)',every:5,fields:[['url','Osoite','url',''],['path','Kentän polku (esim. data.0.value)','text',''],['unit','Yksikkö','text','']],
+ async load(c){if(!c.url)return null;let v=await json(c.url);for(const k of (c.path||'').split('.').filter(Boolean))v=v?.[k];return {v}},
+ draw(c,d){if(!d)return 'Anna osoite asetuksiin.';return tile('',`<span>📊 ${esc(c._title)}</span><b>${esc(typeof d.v==='object'?JSON.stringify(d.v):d.v)} ${esc(c.unit)}</b>`)}};
+
+TYPES.link={name:'Pikalinkki (sovellus tai sivu)',fields:[['url','Osoite (https://…)','url','']],
+ draw(c){return /^https?:\/\//i.test(c.url)?tile('',`<span>🔗 ${esc(c._title)}</span><a class="btn" target="_blank" rel="noopener" href="${esc(c.url)}">Avaa</a>`):'Anna https-osoite asetuksiin.'}};
+
+// Home Assistant -tunnukset: kortin omat, muuten ensimmäisen laitekortin
+const haCfg=c=>c.url&&c.token?c:cards.find(x=>x.type==='ha'&&x.cfg.url&&x.cfg.token)?.cfg;
+const haGet=(c,path)=>json(c.url.replace(/\/+$/,'')+path,{headers:{Authorization:'Bearer '+c.token}});
+
+TYPES.frost={name:'Pakkasvaroitus',fields:[['cold','Pakkasraja °C','number','-15'],['dear','Kallis sähkö, snt','number','10']],
+ draw(c){const w=cards.find(x=>x.type==='weather'),pr=cards.find(x=>x.type==='price'),wd=w&&live[w.id],pd=pr&&live[pr.id];
+  if(!wd?.data||!pd?.data||wd.error||pd.error)return 'Tarvitsee toimivan sää- ja hintakortin.';
+  const add=num(pr.cfg.margin,0)+num(pr.cfg.transfer,0)+num(pr.cfg.tax,0),cold=num(c.cold,-15),dear=num(c.dear,10),now=new Date(),hits=[];let seen=0;
+  wd.data.w.daily.time.forEach((iso,i)=>{const d=new Date(iso+'T12:00');const l=pd.data.filter(p=>p.start.toDateString()===d.toDateString()&&p.end>now);
+   const min=wd.data.w.daily.temperature_2m_min[i];if(!l.length||min==null)return;seen++;const top=Math.max(...l.map(p=>p.price))+add;
+   if(min<=cold&&top>=dear)hits.push(`${day(d)}: ${Math.round(min)} °C ja jopa ${fmt(top)} snt`)});
+  if(!seen)return 'Ei tietoja arviointiin.';
+  return tile(hits.length?'alert wide':'',hits.length?`<span>🥶 Pakkasta ja kallista sähköä</span>${hits.map(h=>`<b style="font-size:15px">${h}</b>`).join('')}<span class="mut">Älä pudota lämpöä liikaa.</span>`:`<span>🥶 Pakkasvaroitus</span><span class="mut">Ei varoitusta niille päiville, joista on hintatieto.</span>`)}};
+
+TYPES.grid={name:'Sähköpulatilanne (Fingrid)',every:3,fields:[['key','API-avain (tyhjä = tuulikortin)','password','']],
+ async load(c){const key=c.key||cards.find(x=>x.type==='wind'&&x.cfg.key)?.cfg.key;if(!key)return null;const b=new Date(),a=new Date(+b-36e5);
+  const d=(await json(`https://data.fingrid.fi/api/datasets/336/data?startTime=${a.toISOString()}&endTime=${b.toISOString()}&pageSize=100&sortOrder=desc`,{headers:{'x-api-key':key}})).data;
+  return d?.[0]??{}},
+ draw(c,d){if(!d)return 'Lisää Fingridin API-avain asetuksiin.';
+  const t=['Normaali','Sähköpula mahdollinen','Suuri sähköpulan riski','Sähköpula'][d.value];
+  return tile(d.value>0?'alert wide':'',`<span>🔌 Sähköverkko</span><b>${t||'Ei tietoa'}</b><span class="mut">${d.startTime?'klo '+hm(new Date(d.startTime))+' · ':''}Fingrid, CC BY 4.0</span>`)}};
+
+TYPES.rem={name:'Muistutus (jäteastiat, huollot)',fields:[['date','Seuraava päivä','date',''],['every','Toistuu, päivää (0 = ei)','number','0']],
+ draw(c){if(!c.date)return 'Valitse päivä asetuksiin.';const today=new Date();today.setHours(12,0,0,0);
+  const d=new Date(c.date+'T12:00'),n=Math.max(0,Math.round(num(c.every,0)));while(n&&d<today)d.setDate(d.getDate()+n);
+  const left=Math.round((d-today)/864e5);
+  return tile(left>=0&&left<=1?'alert':'',`<span>🗓️ ${esc(c._title)}</span><b>${left<0?'Mennyt':left===0?'Tänään':left===1?'Huomenna':left+' päivän päästä'}</b><span class="mut">${day(d)}</span>`)}};
+
+TYPES.calendar={name:'Kalenteri (Home Assistant)',every:15,fields:[['id','Kalenteri (calendar.perhe)','text','']],
+ async load(c){const h=haCfg(c);if(!h||!c.id)return null;const a=new Date(),b=new Date(+a+7*864e5);
+  return haGet(h,`/api/calendars/${encodeURIComponent(c.id)}?start=${a.toISOString()}&end=${b.toISOString()}`)},
+ draw(c,d){if(!d)return 'Tarvitsee laitekortin tunnukset ja kalenterin nimen.';
+  const l=d.map(e=>({n:e.summary,all:!e.start.dateTime,s:new Date(e.start.dateTime||e.start.date+'T00:00')})).sort((a,b)=>a.s-b.s).slice(0,4);
+  return tile('t-rem wide',`<span>📆 ${esc(c._title)}</span>`+(l.map(e=>row(esc(e.n),`<span class="mut">${day(e.s)}${e.all?'':' '+hm(e.s)}</span>`)).join('')||'<span class="mut">Ei tapahtumia viikkoon.</span>'))}};
+
+TYPES.energy={name:'Kulutus ja kustannus',every:1,fields:[['power','Tehoanturi (sensor.…, W tai kW)','text',''],['month','Kuukauden energia (sensor.…, kWh)','text',''],['cost','Kuukauden hinta-anturi € (jos on)','text',''],['avg','Arvion keskihinta snt/kWh','number','']],
+ async load(c){const h=haCfg(c);if(!h||!(c.power||c.month||c.cost))return null;
+  const get=id=>id?haGet(h,'/api/states/'+encodeURIComponent(id)):null;const [p,m,e]=await Promise.all([get(c.power),get(c.month),get(c.cost)]);return{p,m,e}},
+ draw(c,d){if(!d)return 'Tarvitsee laitekortin tunnukset ja mittarin anturit.';
+  const val=x=>x&&x.state!==''&&!isNaN(+x.state)?+x.state:null,unit=x=>esc(x?.attributes?.unit_of_measurement||'');
+  const p=val(d.p),m=val(d.m),e=val(d.e),avg=num(c.avg,null);
+  const money=e!=null?`<b>${fmt(e)} €</b><span class="mut">tässä kuussa</span>`:m!=null&&avg!=null?`<b>noin ${fmt(m*avg/100)} €</b><span class="mut">arvio: kWh × keskihinta, ei perusmaksuja</span>`:'<span class="mut">Kustannus: ei tietoa</span>';
+  return tile('t-rem wide',`<span>📈 Kulutus nyt</span><b>${p==null?'Ei tietoa':dec(p)+' '+unit(d.p)}</b><span class="mut">${m==null?'':'Kuukaudessa '+dec(m)+' '+unit(d.m)}</span>${money}`)}};
+
+// ---------- YDIN ----------
+const KEY='kotipaneeli';
+let cards;try{cards=JSON.parse(localStorage.getItem(KEY))}catch{}
+const make=(type,title)=>({id:'c'+Math.random().toString(36).slice(2,9),type,title:title||TYPES[type].name,cfg:Object.fromEntries(TYPES[type].fields.map(f=>[f[0],f[3]]))});
+if(!Array.isArray(cards))cards=[make('price'),make('weather')];
+const live={};
+try{if(!localStorage.getItem(KEY+'-v2')){for(const t of ['frost','grid','rem'])if(!cards.some(c=>c.type===t))cards.push(make(t,t==='rem'?'Jäteastiat':''));
+ localStorage.setItem(KEY,JSON.stringify(cards));localStorage.setItem(KEY+'-v2','1')}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cards))}catch{alert('Selain ei salli tallennusta.')}};
+function draw(c){const el=$(c.id+'-b'),s=live[c.id]||{},T=TYPES[c.type];if(!el)return;
+ const note=m=>tile('',`<span>${ICON[c.type]} ${esc(c.title)}</span><span class="mut">${m}</span>`);
+ let h;try{const out=!T.load?T.draw({...c.cfg,_title:c.title}):'data' in s?T.draw({...c.cfg,_title:c.title},s.data):s.error?'':'Haetaan…';
+  h=out.startsWith('<')?out:out?note(out):'';if(s.error)h=note('<span style="color:var(--hi)">Haku ei onnistunut: '+esc(s.error)+'</span>')+h}
+ catch(e){h=note('Näyttäminen ei onnistunut: '+esc(e.message))}
+ el.innerHTML=h}
+async function load(c){const T=TYPES[c.type];if(!T.load)return draw(c);const s=live[c.id]??={},run=s.run=(s.run||0)+1;s.at=Date.now();
+ try{const d=await T.load(c.cfg);if(run!==s.run)return;s.data=d;s.error=''}catch(e){if(run!==s.run)return;s.error=e.message}draw(c);cards.filter(x=>x.type==='frost').forEach(draw)}
+const PAGE={price:'home',weather:'home',ha:'dev',energy:'dev'};
+function build(){$('cards').innerHTML=cards.map(c=>`<div class="cont" data-p="${PAGE[c.type]||'info'}" data-id="${esc(c.id)}" id="${esc(c.id)}-b"></div>`).join('');
+ $('forms').innerHTML=cards.map(c=>`<section data-id="${esc(c.id)}"><h2>${ICON[c.type]} ${esc(c.title)}</h2><label>Otsikko<input data-k="_title" value="${esc(c.title)}"></label>
+${TYPES[c.type].fields.map(f=>`<label>${f[1]}<input data-k="${f[0]}" type="${f[2]}" step="any" autocomplete="off" value="${esc(c.cfg[f[0]])}"></label>`).join('')}
+<button data-do="up">Siirrä ylös</button> <button data-do="del">Poista</button></section>`).join('');
+ cards.forEach(c=>{draw(c);load(c)})}
+const find=e=>cards.find(c=>c.id===e.target.closest('[data-id]')?.dataset.id);
+const fail=err=>alert('Ohjaus ei onnistunut: '+err.message);
+document.body.addEventListener('change',async e=>{const c=find(e),k=e.target.dataset.k,dim=e.target.dataset.dim;if(!c)return;
+ if(dim){try{await TYPES.ha.act(c.cfg,`turn_on|${dim}|${e.target.value}`);setTimeout(()=>load(c),600)}catch(err){fail(err)}return}
+ if(!k)return;
+ if(k==='_title'){c.title=e.target.value;save();draw(c);return}
+ c.cfg[k]=e.target.value.trim();save();delete live[c.id];draw(c);load(c)});
+document.body.addEventListener('click',async e=>{const c=find(e),b=e.target.closest('button');if(!c||!b)return;const i=cards.indexOf(c);
+ if(b.dataset.do==='del'){if(!confirm('Poistetaanko '+c.title+'?'))return;cards.splice(i,1);save();build()}
+ else if(b.dataset.do==='up'){if(i){[cards[i-1],cards[i]]=[cards[i],cards[i-1]];save();build()}}
+ else if(b.dataset.act?.startsWith('temp|')){c.cfg.temp=String(Math.min(25,Math.max(15,num(c.cfg.temp,21)+ +b.dataset.act.split('|')[1])));save();
+  const inp=document.querySelector(`section[data-id="${c.id}"] [data-k=temp]`);if(inp)inp.value=c.cfg.temp;draw(c)}
+ else if(b.dataset.act){try{await TYPES[c.type].act(c.cfg,b.dataset.act);setTimeout(()=>load(c),600)}catch(err){fail(err)}}});
+const view=set=>{$('settings').hidden=!set;$('gear').classList.toggle('on',set);document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',!set&&b.dataset.tab===$('cards').dataset.page))};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{$('cards').dataset.page=b.dataset.tab;view(false)});
+$('gear').onclick=()=>view(true);
+$('type').innerHTML=Object.entries(TYPES).map(([k,t])=>`<option value="${k}">${t.name}</option>`).join('');
+$('add').onclick=()=>{cards.push(make($('type').value));save();build();$('forms').lastElementChild.scrollIntoView()};
+const secret=(c,k)=>TYPES[c.type].fields.some(f=>f[0]===k&&f[2]==='password');
+$('exp').onclick=()=>{$('backup').value=JSON.stringify(cards.map(c=>({...c,cfg:Object.fromEntries(Object.entries(c.cfg).filter(([k])=>!secret(c,k)))})));$('backup').select()};
+$('imp').onclick=()=>{try{const d=JSON.parse($('backup').value);
+ const next=d.map(c=>{if(!Object.hasOwn(TYPES,c.type))throw new Error('tuntematon palvelu');const n=make(c.type,String(c.title||''));for(const f of TYPES[c.type].fields)if(f[2]!=='password'&&c.cfg?.[f[0]]!=null)n.cfg[f[0]]=String(c.cfg[f[0]]);return n});
+ if(confirm('Korvataanko nykyiset kortit? Avaimet pitää syöttää uudelleen.')){cards=next;save();build()}}catch(e){alert('Tuonti ei onnistunut: '+e.message)}};
+build();
+const tick=()=>{const n=new Date();$('clock').textContent=hm(n);$('date').textContent=n.toLocaleDateString('fi-FI',{weekday:'short',day:'numeric',month:'numeric'})};tick();setInterval(tick,10000);
+setInterval(()=>cards.forEach(c=>{const T=TYPES[c.type];if(T.load&&Date.now()-(live[c.id]?.at||0)>=T.every*6e4)load(c);else if(!T.load||c.type==='price')draw(c)}),30000);
+</script></body></html>
