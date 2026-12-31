@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes"><title>Kotipaneeli</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
 <style>
 :root{--bg:#0b0d11;--card:#1c212a;--fg:#eef0f3;--mut:#9aa3b1;--lo:#2fbf7a;--mid:#e0a72c;--hi:#e65a4d;--acc:#2f6bff;color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}
-body{display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:15px Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 h1{font-size:18px;margin:0}h2{font-size:16px;margin:0 0 8px}
 main{flex:1;min-height:0;overflow:auto;padding:10px;display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;grid-auto-flow:row dense;grid-auto-rows:max-content}
 .cont{display:contents}
@@ -35,9 +36,30 @@ main[data-page=home] .cont:not([data-p=home]) .tile:not(.alert),main[data-page=d
  main[data-page=home]{grid-auto-rows:minmax(0,1fr);align-content:stretch}
  main[data-page=home] .tile{grid-row:span 3}main[data-page=home] .tile.alert{grid-column:span 4;grid-row:span 1;gap:0}
  main[data-page=home] .t-chart{grid-column:span 6}
- main[data-page=dev] .t-rem,main[data-page=info] .t-rem,.t-wind{grid-row:span 2}
+ main[data-page=dev] .t-rem,main[data-page=dev] .sauna,main[data-page=info] .t-rem,.t-wind{grid-row:span 2}
  .arc svg,.arc{max-height:20vh}.arc .val{font-size:30px}.big{font-size:40px}}
 @media(min-width:900px) and (max-height:700px) and (orientation:landscape){.tile{padding:6px 10px;gap:1px;font-size:13px}.tile b{font-size:16px}.tile .big{font-size:32px}button{padding:5px 12px}}
+:root{--bg:#080a0f;--card:#141923}
+body{background:radial-gradient(900px 500px at 10% -10%,#1b2b4d 0,transparent 70%),radial-gradient(800px 500px at 100% 0,#2a1b3d55 0,transparent 70%),var(--bg)}
+.tile{background:linear-gradient(160deg,#1b2130,#12161f);border:1px solid #ffffff10;border-radius:22px}
+button.tile{background:linear-gradient(160deg,#1b2130,#12161f)}button.tile.on{background:linear-gradient(160deg,#3b74ff,#2450c8)}
+.tile b{font-weight:800;letter-spacing:-.01em}.big{font-weight:800;letter-spacing:-.03em}
+.head{display:flex;align-items:center;gap:8px;font-weight:600}
+.ic{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;flex:none;color:var(--k,#8fb4ff);background:color-mix(in srgb,var(--k,#8fb4ff) 18%,transparent)}
+.ic svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hero{background:radial-gradient(120% 90% at 100% 0,color-mix(in srgb,var(--c),transparent 25%),transparent 70%),linear-gradient(160deg,color-mix(in srgb,var(--c),#0b0d11 55%),#12161f);border-color:color-mix(in srgb,var(--c),transparent 55%)}
+.track{position:relative;height:6px;border-radius:3px;background:#ffffff14;margin-top:6px}.track i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#2fbf7a,#8af0bd);min-width:6px}
+.chartbox{position:relative;flex:1;min-height:90px;display:flex}.chartbox .chart{min-height:0}
+.avg{position:absolute;left:0;right:0;border-top:1px dashed #ffffff66;pointer-events:none}.avg span{position:absolute;right:0;bottom:2px;font-size:11px;color:var(--mut);background:#141923cc;padding:0 5px;border-radius:5px}
+.chart i{background-image:linear-gradient(#ffffff30,#0000 60%)}.chart i:first-child{box-shadow:0 0 0 2px #fff}
+.strip{height:16px;gap:2px;background:#ffffff0d}
+.sauna{background:radial-gradient(120% 100% at 100% 0,#ff7a3355,transparent 65%),linear-gradient(160deg,#2a1d19,#141116)}
+.pump{background:radial-gradient(120% 100% at 100% 0,#33b8ff44,transparent 65%),linear-gradient(160deg,#152433,#10151d)}
+.pump b{font-size:34px}
+nav{background:#10141cee;border-top:1px solid #ffffff12}nav button{border-radius:99px;font-size:15px}
+.days>div{background:#ffffff0a;border-radius:12px;padding:5px 2px;margin:0 3px}
+.t-times{justify-content:space-evenly}.t-tomorrow{justify-content:flex-start;gap:12px}
+@media(min-width:900px) and (min-height:701px) and (orientation:landscape){.t-hero .big{font-size:76px}.t-weather .big{font-size:56px}main[data-page=dev] .tile.t-rem{grid-column:span 6;font-size:17px}}
 </style></head><body>
 <main id="cards" data-page="home"></main>
 <div id="settings" hidden><section><h1>Asetukset</h1></section><div id="forms"></div>
@@ -57,6 +79,8 @@ const dec=n=>String(Math.round(n*10)/10).replace('.',',');
 const sky=k=>k==null?'🌡️':k===0?'☀️':k<=2?'⛅':k===3?'☁️':k<=48?'🌫️':k<=67?'🌧️':k<=77?'❄️':k<=82?'🌧️':k<=86?'🌨️':'⛈️';
 const ICON={price:'⚡',weather:'🌤️',ha:'🏠',sauna:'🧖',ilp:'♨️',calendar:'📆',frost:'🥶',grid:'🔌',rem:'🗓️',energy:'📈',wind:'💨',value:'📊',link:'🔗'};
 const tile=(cls,html,style='')=>`<div class="tile ${cls}" style="${style}">${html}</div>`;
+const PATHS={sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',bolt:'M13 2 4 14h7l-1 8 9-12h-7z',drop:'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z',car:'M5 16v3M19 16v3M3 16h18v-4l-2-6H5l-2 6zM3 12h18',cal:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',flame:'M12 22a6 6 0 0 0 6-6c0-5-6-8-5-13-4 2-7 7-5 10-1 0-2-1-2-3-1 2-1 3-1 5a7 7 0 0 0 7 7z',fan:'M3 8h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 18h6',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2'};
+const head=(n,label,color)=>`<span class="head"><span class="ic" style="--k:${color}"><svg viewBox="0 0 24 24"><path d="${PATHS[n]}"/></svg></span>${label}</span>`;
 const row=(a,b)=>`<div class="row"><span>${a}</span><span>${b}</span></div>`;
 async function json(url,opt){const r=await fetch(url,opt);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 
@@ -91,30 +115,30 @@ TYPES.price={name:'Pörssisähkö',every:15,
   const M={pre:['Esilämmitys','mid',T+up,T],save:['Säästö','hi',T-down-1,T-.5],norm:['Normaali','lo',T-1,T]},seg=[];
   all.forEach((p,i)=>{if(p.end<=t)return;const l=seg.at(-1);if(l&&l.m===plan[i])l.end=p.end;else seg.push({m:plan[i],start:p.start,end:p.end})});
   const now=seg[0],cf=M[now.m],max=Math.max(1,...fut.map(p=>p.price));
-  const times=[['boiler','🚿 Varaaja'],['car','🚗 Auton lataus']].map(([k,n])=>{let l=fut,txt='';
+  const times=[['boiler',head('drop','Varaaja','#5cc8ff')],['car',head('car','Auton lataus','#a78bfa')]].map(([k,n])=>{let l=fut,txt='';
    if(k==='car'&&c.ready){const [H,Mi]=c.ready.split(':').map(Number),d=new Date(t);d.setHours(H,Mi,0,0);if(d<=t)d.setDate(d.getDate()+1);
     if(all.at(-1).end<d)txt='Odottaa hintoja';else l=fut.filter(p=>p.end<=d)}
    const q=Math.round(num(c[k],0)*4),w=!txt&&q>0&&cheapest(l,q);
-   return `<div><div>${n}</div><b>${txt||(w?`${hm(w.start)}–${hm(w.end)}`:'–')}</b><div class="mut">${w?`${day(w.start)} · ${fmt(w.avg)} snt`:''}</div></div>`}).join('');
+   return `<div><div>${n}</div><b>${txt||(w?`${hm(w.start)}–${hm(w.end)}`:'–')}</b><div class="mut">${w?`${day(w.start)} · ${fmt(w.avg)} snt`:''}</div>${w?`<div class="track" title="Sijainti tunnetuissa hinnoissa"><i style="left:${(w.start-t)/(fut.at(-1).end-t)*100}%;width:${(w.end-w.start)/(fut.at(-1).end-t)*100}%"></i></div>`:''}</div>`}).join('');
   const f=Math.min(1,Math.max(0,(T-15)/10)),arc='M25 120A75 75 0 1 1 175 120';
   const dstat=off=>{const d=new Date(t);d.setDate(d.getDate()+off);const l=all.filter(p=>p.start.toDateString()===d.toDateString());
    return l.length>=80&&{avg:l.reduce((a,p)=>a+p.price,0)/l.length,w:l}};
-  const td=dstat(0),tm=dstat(1);let tom='<span>📅 Huomenna</span><span class="mut">Koko päivän hinnat eivät ole vielä saatavilla.</span>';
+  const td=dstat(0),tm=dstat(1);let tom=head('cal','Huomenna','#8fb4ff')+'<span class="mut">Koko päivän hinnat eivät ole vielä saatavilla.</span>';
   if(tm){let worst=null;for(let i=0;i+12<=tm.w.length;i++){const a=tm.w.slice(i,i+12).reduce((x,p)=>x+p.price,0)/12;if(!worst||a>worst.a)worst={a,s:tm.w[i].start,e:tm.w[i+11].end}}
    const diff=td?tm.avg-td.avg:null;
-   tom=`<span>📅 Huomenna</span><b>keskim. ${fmt(tm.avg)} snt</b><span class="mut">${diff==null?'':Math.abs(diff)<.5?'Suunnilleen kuin tänään':fmt(Math.abs(diff))+' snt '+(diff>0?'kalliimpi':'halvempi')+' kuin tänään'}</span><span class="mut">Kallein 3 h: ${hm(worst.s)}–${hm(worst.e)} (${fmt(worst.a)} snt)</span>`}
-  return tile('t-hero hero wide',`<span>⚡ ${label}</span><div class="big">${cur?fmt(cur.price):'–'}</div><span>snt/kWh</span><span class="mut" style="color:#fff">Lämmitys: ${cf[0]}</span>`,`--c:var(--${level})`)+
-  tile('t-thermo wide',`<span class="mut">Lämmityksen tavoite</span><div class="arc"><svg viewBox="0 0 200 140"><path d="${arc}" fill="none" stroke="#ffffff22" stroke-width="12" stroke-linecap="round"/><path d="${arc}" pathLength="100" stroke-dasharray="${f*100} 100" fill="none" stroke="var(--acc)" stroke-width="12" stroke-linecap="round"/></svg><div class="val">${dec(T)}°</div></div><div class="row"><button data-act="temp|-0.5">−</button><span class="mut">patterit ${dec(cf[2])}° · pumppu ${dec(cf[3])}°</span><button data-act="temp|0.5">+</button></div>`)+
+   tom=head('cal','Huomenna','#8fb4ff')+`<b>keskim. ${fmt(tm.avg)} snt</b><span class="mut">${diff==null?'':Math.abs(diff)<.5?'Suunnilleen kuin tänään':fmt(Math.abs(diff))+' snt '+(diff>0?'kalliimpi':'halvempi')+' kuin tänään'}</span><span class="mut">Kallein 3 h: ${hm(worst.s)}–${hm(worst.e)} (${fmt(worst.a)} snt)</span>`}
+  return tile('t-hero hero wide',head('bolt',label,'#fff')+`<div class="big">${cur?fmt(cur.price):'–'}</div><span>snt/kWh</span><span class="mut" style="color:#fff">Lämmitys: ${cf[0]}</span>`,`--c:var(--${level})`)+
+  tile('t-thermo wide',head('flame','Lämmityksen tavoite','#ff9a62')+`<div class="arc"><svg viewBox="0 0 200 140"><path d="${arc}" fill="none" stroke="#ffffff22" stroke-width="12" stroke-linecap="round"/><path d="${arc}" pathLength="100" stroke-dasharray="${f*100} 100" fill="none" stroke="var(--acc)" stroke-width="12" stroke-linecap="round"/></svg><div class="val">${dec(T)}°</div></div><div class="row"><button data-act="temp|-0.5">−</button><span class="mut">patterit ${dec(cf[2])}° · pumppu ${dec(cf[3])}°</span><button data-act="temp|0.5">+</button></div>`)+
   tile('t-times wide',times)+tile('t-tomorrow wide',tom)+
-  tile('t-chart wide',`<span>Hinta</span><div class="chart">${fut.map(p=>`<i title="${hm(p.start)}: ${fmt(p.price)}" style="height:${Math.max(3,p.price/max*100)}%;background:var(--${lv(p.price)})"></i>`).join('')}</div><div class="row mut">${[0,.25,.5,.75].map(x=>`<span>${hm(fut[fut.length*x|0].start)}</span>`).join('')}<span>${hm(fut.at(-1).end)}</span></div><span class="mut">Ylin ${fmt(max)} snt · Porssisahko.net</span>`)+
-  tile('t-sched wide',`<span>Lämmitysaikataulu</span><div class="strip">${seg.map(g=>`<i style="flex:${g.end-Math.max(g.start,t)} 1 0;background:var(--${M[g.m][1]})"></i>`).join('')}</div>`+seg.slice(0,3).map(g=>row(`<b style="font-size:15px;color:var(--${M[g.m][1]})">${M[g.m][0]}</b>`,`<span class="mut">${hm(g.start)}–${hm(g.end)}</span>`)).join(''))}};
+  tile('t-chart wide',head('bolt','Hinta','#e0a72c')+`<div class="chartbox"><div class="chart">${fut.map(p=>`<i title="${hm(p.start)}: ${fmt(p.price)}" style="height:${Math.max(3,p.price/max*100)}%;background:var(--${lv(p.price)})"></i>`).join('')}</div><div class="avg" style="bottom:${fut.reduce((a,p)=>a+p.price,0)/fut.length/max*100}%"><span>keskiarvo ${fmt(fut.reduce((a,p)=>a+p.price,0)/fut.length)}</span></div></div><div class="row mut">${[0,.25,.5,.75].map(x=>`<span>${hm(fut[fut.length*x|0].start)}</span>`).join('')}<span>${hm(fut.at(-1).end)}</span></div><span class="mut">Ylin ${fmt(max)} snt · Porssisahko.net</span>`)+
+  tile('t-sched wide',head('clock','Lämmitysaikataulu','#2fbf7a')+`<div class="strip">${seg.map(g=>`<i style="flex:${g.end-Math.max(g.start,t)} 1 0;background:var(--${M[g.m][1]})"></i>`).join('')}</div>`+seg.slice(0,3).map(g=>row(`<b style="font-size:15px;color:var(--${M[g.m][1]})">${M[g.m][0]}</b>`,`<span class="mut">${hm(g.start)}–${hm(g.end)}</span>`)).join(''))}};
 
 TYPES.weather={name:'Sää',every:30,fields:[['city','Paikkakunta','text','']],
  async load(c){if(!c.city)return null;const g=await json('https://geocoding-api.open-meteo.com/v1/search?count=1&language=fi&name='+encodeURIComponent(c.city));
   const p=g.results?.[0];if(!p)throw new Error('paikkaa ei löydy');
   return {p,w:await json(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_min,temperature_2m_max&wind_speed_unit=ms&timezone=auto&forecast_days=3`)}},
  draw(c,d){if(!d)return 'Kirjoita paikkakunta asetuksiin.';const w=d.w;
-  return tile('t-weather wide',`<span>${sky(w.current.weather_code)} Sää</span><div><div class="big">${esc(dec(w.current.temperature_2m))} °C</div><div class="mut">${esc(d.p.name)} · tuuli ${esc(dec(w.current.wind_speed_10m))} m/s</div></div><div class="days">`+
+  return tile('t-weather wide',head('sun','Sää','#ffd166')+`<div><div class="big">${sky(w.current.weather_code)} ${esc(dec(w.current.temperature_2m))}°</div><div class="mut">${esc(d.p.name)} · tuuli ${esc(dec(w.current.wind_speed_10m))} m/s</div></div><div class="days">`+
    w.daily.time.map((t,i)=>`<div>${day(new Date(t+'T12:00'))}<b>${sky(w.daily.weather_code?.[i])}</b><span class="mut">${Math.round(w.daily.temperature_2m_min[i])}…${Math.round(w.daily.temperature_2m_max[i])} °C</span></div>`).join('')+'</div><div class="mut">Open-Meteo.com</div>')}};
 
 TYPES.ha={name:'Laitteet (Home Assistant)',every:.5,
@@ -200,10 +224,10 @@ function pumpAdvice(){const pr=cards.find(x=>x.type==='price'),raw=pr&&live[pr.i
 TYPES.ilp={name:'Ilmalämpöpumppu',every:.5,fields:[['id','Home Assistantin tunnus (climate.…), tyhjä jos ei vielä ole','text','']],
  async load(c){const h=haCfg(c);if(!h||!c.id)return null;return haGet(h,'/api/states/'+encodeURIComponent(c.id))},
  draw(c,d){const a=pumpAdvice(),adv=a?`Suositus nyt: ${dec(a.temp)} °C (${a.mode})`:'Suositus: odottaa hintatietoja';
-  if(!d)return tile('',`<span>♨️ ${esc(c._title)}</span><b>${a?dec(a.temp)+' °C':'–'}</b><span class="mut">${adv}. Säädä Toshiban sovelluksesta tai kaukosäätimellä.</span>`);
+  if(!d)return tile('t-rem pump wide',head('fan',esc(c._title),'#5cc8ff')+`<b>${a?dec(a.temp)+' °C':'–'}</b><span class="mut">${adv}. Säädä Toshiban sovelluksesta tai kaukosäätimellä.</span>`);
   const at=d.attributes||{},set=at.temperature,off=d.state==='off',gone=/unavailable|unknown/.test(d.state);
-  if(gone)return tile('',`<span>♨️ ${esc(c._title)}</span><b>Ei yhteyttä</b><span class="mut">${adv}</span>`);
-  return tile('',`<div class="row"><span>♨️ ${esc(c._title)}</span><button class="${off?'':'on'}" data-act="mode|${off?'heat':'off'}">${off?'Pois':'Päällä'}</button></div><div class="row"><button data-act="set|${+set-.5}" ${set==null?'disabled':''}>−</button><b>${set==null?'–':dec(+set)+' °C'}</b><button data-act="set|${+set+.5}" ${set==null?'disabled':''}>+</button></div><span class="mut">${at.current_temperature!=null?'Huoneessa '+dec(+at.current_temperature)+' °C · ':''}${adv}</span>`)},
+  if(gone)return tile('t-rem pump wide',head('fan',esc(c._title),'#5cc8ff')+`<b>Ei yhteyttä</b><span class="mut">${adv}</span>`);
+  return tile('t-rem pump wide',`<div class="row"><span>♨️ ${esc(c._title)}</span><button class="${off?'':'on'}" data-act="mode|${off?'heat':'off'}">${off?'Pois':'Päällä'}</button></div><div class="row"><button data-act="set|${+set-.5}" ${set==null?'disabled':''}>−</button><b>${set==null?'–':dec(+set)+' °C'}</b><button data-act="set|${+set+.5}" ${set==null?'disabled':''}>+</button></div><span class="mut">${at.current_temperature!=null?'Huoneessa '+dec(+at.current_temperature)+' °C · ':''}${adv}</span>`)},
  async act(c,a){const h=haCfg(c),[k,v]=a.split('|');
   await json(h.url.replace(/\/+$/,'')+'/api/services/climate/'+(k==='set'?'set_temperature':'set_hvac_mode'),{method:'POST',headers:{Authorization:'Bearer '+h.token,'Content-Type':'application/json'},body:JSON.stringify({entity_id:c.id,...(k==='set'?{temperature:+v}:{hvac_mode:v})})})}};
 
@@ -219,7 +243,7 @@ TYPES.sauna={name:'Sauna',fields:[['kw','Kiukaan teho, kW','number','8'],['hours
    const w=cheapest(all.filter(p=>p.start>=a&&p.end<=b&&p.end>t),q);
    return row(label,w?`<b style="font-size:15px">${hm(w.start)}–${hm(w.end)}</b> <span class="mut">${cost(w)}</span>`:'<span class="mut">ei tietoa</span>')}).join('');
   const i=all.findIndex(p=>p.start<=t&&p.end>t),now=i>=0&&all.slice(i,i+q);
-  return tile('t-rem wide',`<span>🧖 ${esc(c._title)}</span>${lines}<span class="mut">${now&&now.length===q?'Jos lämmität nyt: '+cost({avg:now.reduce((s,p)=>s+p.price,0)/q}):''}</span>`)}};
+  return tile('t-rem sauna wide',head('flame',esc(c._title),'#ff8a4c')+`${lines}<span class="mut">${now&&now.length===q?'Jos lämmität nyt: '+cost({avg:now.reduce((s,p)=>s+p.price,0)/q}):''}</span>`)}};
 
 // ---------- YDIN ----------
 const KEY='kotipaneeli';
