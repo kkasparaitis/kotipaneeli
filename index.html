@@ -75,11 +75,12 @@ function heatPlan(prices,lim){
   for(let k=i-1;k>=Math.max(0,i-8)&&m[k]==='norm'&&prices[k].price<prices[i].price-lim/2;k--)m[k]='pre';
  return m}
 
-TYPES.price={name:'Pörssisähkö',every:60,
+TYPES.price={name:'Pörssisähkö',every:15,
  fields:[['margin','Marginaali snt','number','0.60'],['transfer','Siirto snt','number','0'],['tax','Sähkövero snt','number','0'],
   ['boiler','Varaaja, h','number','3'],['car','Auton lataus, h','number','4'],['ready','Auto valmis klo','time','07:00'],
   ['temp','Lämpötila °C','number','21'],['boost','Esilämmitys +°C','number','1'],['drop','Pudotus −°C','number','2'],['limit','Säästöraja snt','number','3']],
- async load(){const d=await json('https://api.porssisahko.net/v2/latest-prices.json');
+ async load(){// rajapinta ei salli selainhakua: GitHub Actions tallentaa hinnat tähän tiedostoon
+  const d=await json('https://raw.githubusercontent.com/kkasparaitis/kotipaneeli/main/prices.json?t='+Math.floor(Date.now()/3e5));
   return d.prices.map(p=>{const s=new Date(p.startDate);return{price:p.price,start:s,end:new Date(+s+9e5)}}).sort((a,b)=>a.start-b.start)},
  draw(c,raw){const x=num(c.margin,0)+num(c.transfer,0)+num(c.tax,0),all=raw.map(p=>({...p,price:p.price+x}));
   const t=new Date(),fut=all.filter(p=>p.end>t),cur=all.find(p=>p.start<=t&&p.end>t);

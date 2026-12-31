@@ -1,0 +1,28 @@
+name: Hae hinnat
+on:
+  push:
+    paths: ['.github/workflows/prices.yml']
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: prices
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hae ja tarkista
+        run: |
+          curl -fsS --retry 3 --max-time 30 https://api.porssisahko.net/v2/latest-prices.json -o new.json
+          jq -e '.prices | length > 0 and all(.[]; (.price|type=="number") and (.startDate|type=="string"))' new.json
+          mv new.json prices.json
+      - name: Tallenna muutokset
+        run: |
+          git add prices.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Päivitä hinnat"
+          git push
