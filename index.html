@@ -167,11 +167,13 @@ TYPES.ha={name:'Laitteet (Home Assistant)',every:.5,
  async act(c,a){const [svc,id,val]=a.split('|'),dom=svc==='toggle'?'homeassistant':svc==='turn_on'?'light':'media_player';
   await json(c.url.replace(/\/+$/,'')+`/api/services/${dom}/${svc}`,{method:'POST',headers:{Authorization:'Bearer '+c.token,'Content-Type':'application/json'},body:JSON.stringify({entity_id:id,...(val?{brightness_pct:+val}:{})})})}};
 
-TYPES.wind={name:'Tuuliennuste (Fingrid)',every:60,fields:[['key','API-avain','password','']],
- async load(c){if(!c.key)return null;const a=new Date(),b=new Date(+a+72*36e5);
+// GitHub Actions hakee Fingridin tiedot tähän tiedostoon; avain pysyy GitHubin salaisuutena
+const fingrid=()=>json('https://raw.githubusercontent.com/kkasparaitis/kotipaneeli/main/fingrid.json?t='+Math.floor(Date.now()/3e5)).catch(()=>null);
+TYPES.wind={name:'Tuuliennuste (Fingrid)',every:30,fields:[['key','API-avain (ei tarvita, jos se on GitHubissa)','password','']],
+ async load(c){const f=await fingrid();if(f?.wind?.length)return f.wind;if(!c.key)return null;const a=new Date(),b=new Date(+a+72*36e5);
   return (await json(`https://data.fingrid.fi/api/datasets/245/data?startTime=${a.toISOString()}&endTime=${b.toISOString()}&pageSize=1000&sortOrder=asc`,{headers:{'x-api-key':c.key}})).data},
- draw(c,d){if(!d)return 'Lisää API-avain asetuksiin (data.fingrid.fi).';const days={};
-  for(const p of d)(days[day(new Date(p.startTime))]??=[]).push(p.value);
+ draw(c,d){if(!d)return 'Ei vielä tietoja. Lisää GitHubiin salaisuus FINGRID_KEY.';const days={};
+  for(const p of d.filter(p=>new Date(p.endTime||p.startTime)>=new Date()))(days[day(new Date(p.startTime))]??=[]).push(p.value);
   return tile('t-wind wide','<span>💨 Tuuliennuste</span>'+Object.entries(days).slice(0,4).map(([k,v])=>row(k,Math.round(v.reduce((s,n)=>s+n,0)/v.length)+' MW')).join('')+'<span class="mut">Fingrid, CC BY 4.0</span>')}};
 
 TYPES.value={name:'Oma tietolähde (JSON)',every:5,fields:[['url','Osoite','url',''],['path','Kentän polku (esim. data.0.value)','text',''],['unit','Yksikkö','text','']],
@@ -196,11 +198,11 @@ TYPES.frost={name:'Pakkasvaroitus',fields:[['cold','Pakkasraja °C','number','-1
   return tile(hits.length?'alert wide':'',hits.length?`<span>🥶 Pakkasta ja kallista sähköä</span>${hits.map(h=>`<b style="font-size:15px">${h}</b>`).join('')}<span class="mut">Älä pudota lämpöä liikaa.</span>`:`<span>🥶 Pakkasvaroitus</span><span class="mut">Ei varoitusta niille päiville, joista on hintatieto.</span>`)}};
 
 TYPES.grid={name:'Sähköpulatilanne (Fingrid)',every:3,fields:[['key','API-avain (tyhjä = tuulikortin)','password','']],
- async load(c){const key=c.key||cards.find(x=>x.type==='wind'&&x.cfg.key)?.cfg.key;if(!key)return null;const b=new Date(),a=new Date(+b-36e5);
+ async load(c){const f=await fingrid();if(f?.grid?.startTime)return f.grid;const key=c.key||cards.find(x=>x.type==='wind'&&x.cfg.key)?.cfg.key;if(!key)return null;const b=new Date(),a=new Date(+b-36e5);
   const d=(await json(`https://data.fingrid.fi/api/datasets/336/data?startTime=${a.toISOString()}&endTime=${b.toISOString()}&pageSize=100&sortOrder=desc`,{headers:{'x-api-key':key}})).data;
   return d?.[0]??{}},
  draw(c,d){if(!d)return 'Lisää Fingridin API-avain asetuksiin.';
-  const t=['Normaali','Sähköpula mahdollinen','Suuri sähköpulan riski','Sähköpula'][d.value];
+  const old=!d.startTime||Date.now()-new Date(d.startTime)>72e5,t=old?null:['Normaali','Sähköpula mahdollinen','Suuri sähköpulan riski','Sähköpula'][d.value];
   return tile(d.value>0?'alert wide':'',`<span>🔌 Sähköverkko</span><b>${t||'Ei tietoa'}</b><span class="mut">${d.startTime?'klo '+hm(new Date(d.startTime))+' · ':''}Fingrid, CC BY 4.0</span>`)}};
 
 TYPES.rem={name:'Muistutus (jäteastiat, huollot)',fields:[['date','Seuraava päivä','date',''],['every','Toistuu, päivää (0 = ei)','number','0']],
@@ -270,6 +272,8 @@ let cards;try{cards=JSON.parse(localStorage.getItem(KEY))}catch{}
 const make=(type,title)=>({id:'c'+Math.random().toString(36).slice(2,9),type,title:title||TYPES[type].name,cfg:Object.fromEntries(TYPES[type].fields.map(f=>[f[0],f[3]]))});
 if(!Array.isArray(cards))cards=[make('price'),make('weather')];
 const live={};
+try{if(!localStorage.getItem(KEY+'-v8')){if(!cards.some(c=>c.type==='wind'))cards.push(make('wind'));
+ localStorage.setItem(KEY,JSON.stringify(cards));localStorage.setItem(KEY+'-v8','1')}}catch{}
 try{if(!localStorage.getItem(KEY+'-v7')){if(!cards.some(c=>c.type==='wash'))cards.push(make('wash'));
  localStorage.setItem(KEY,JSON.stringify(cards));localStorage.setItem(KEY+'-v7','1')}}catch{}
 try{if(!localStorage.getItem(KEY+'-v6')){for(const c of cards)if(c.type==='sauna'&&c.cfg.to==='22:00')c.cfg.to='00:00';

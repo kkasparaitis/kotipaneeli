@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: prices
+concurrency: data
 jobs:
   fetch:
     runs-on: ubuntu-latest
@@ -25,4 +25,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Päivitä hinnat"
-          git push
+          git pull --rebase && git push

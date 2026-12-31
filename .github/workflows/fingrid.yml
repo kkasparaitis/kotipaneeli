@@ -1,0 +1,36 @@
+name: Hae Fingridin tiedot
+on:
+  push:
+    paths: ['.github/workflows/fingrid.yml']
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: data
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hae
+        env:
+          KEY: ${{ secrets.FINGRID_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then echo "FINGRID_KEY puuttuu, ohitetaan"; exit 0; fi
+          get() { curl -fsS --retry 3 --retry-delay 5 --max-time 30 -H "x-api-key: $KEY" "https://data.fingrid.fi/api/datasets/$1/data?startTime=$2&endTime=$3&pageSize=1000&sortOrder=$4"; }
+          iso() { date -u -d "$1" +%Y-%m-%dT%H:%M:%SZ; }
+          get 245 "$(iso now)" "$(iso '+72 hours')" asc > wind.tmp
+          sleep 5
+          get 336 "$(iso '-1 hour')" "$(iso now)" desc > grid.tmp
+          jq -n --slurpfile w wind.tmp --slurpfile g grid.tmp '{wind: $w[0].data, grid: ($g[0].data[0] // {})}' > fingrid.json
+          rm wind.tmp grid.tmp
+      - name: Tallenna muutokset
+        run: |
+          [ -f fingrid.json ] || exit 0
+          git add fingrid.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Päivitä Fingridin tiedot"
+          git pull --rebase && git push
