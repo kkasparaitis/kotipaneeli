@@ -207,13 +207,13 @@ TYPES.ilp={name:'Ilmalämpöpumppu',every:.5,fields:[['id','Home Assistantin tun
  async act(c,a){const h=haCfg(c),[k,v]=a.split('|');
   await json(h.url.replace(/\/+$/,'')+'/api/services/climate/'+(k==='set'?'set_temperature':'set_hvac_mode'),{method:'POST',headers:{Authorization:'Bearer '+h.token,'Content-Type':'application/json'},body:JSON.stringify({entity_id:c.id,...(k==='set'?{temperature:+v}:{hvac_mode:v})})})}};
 
-TYPES.sauna={name:'Sauna',fields:[['kw','Kiukaan teho, kW','number','8'],['hours','Lämmitys + saunominen, h','number','1.5'],['from','Aikaisintaan klo','time','17:00'],['to','Valmis viimeistään klo','time','22:00']],
+TYPES.sauna={name:'Sauna',fields:[['kw','Kiukaan teho, kW','number','8'],['hours','Lämmitys + saunominen, h','number','1.5'],['from','Aikaisintaan klo','time','17:00'],['to','Valmis viimeistään klo','time','00:00']],
  draw(c){const pr=cards.find(x=>x.type==='price'),raw=pr&&live[pr.id]?.data;if(!raw)return 'Odottaa hintakortin tietoja.';
   const add=num(pr.cfg.margin,0)+num(pr.cfg.transfer,0)+num(pr.cfg.tax,0),all=raw.map(p=>({...p,price:p.price+add})),t=new Date();
   const q=Math.round(num(c.hours,1.5)*4),kw=num(c.kw,8);if(q<1||kw<=0)return 'Tarkista teho ja kesto.';
   const cost=w=>`enintään ${fmt(kw*q/4*w.avg/100)} €`,at=(d,hhmm)=>{const [H,M]=hhmm.split(':').map(Number),x=new Date(d);x.setHours(H,M||0,0,0);return x};
   const lines=['Tänään','Huomenna'].map((label,i)=>{const d=new Date(t);d.setDate(d.getDate()+i);
-   const a=at(d,c.from||'00:00'),b=at(d,c.to||'23:59');if(b-a<q*9e5)return row(label,'<span class="mut">tarkista kellonajat</span>');
+   const a=at(d,c.from||'00:00'),b=at(d,c.to||'00:00');if(b<=a)b.setDate(b.getDate()+1);if(b-a<q*9e5)return row(label,'<span class="mut">tarkista kellonajat</span>');
    if(b-Math.max(a,t)<q*9e5)return row(label,'<span class="mut">ei enää ehdi</span>');
    if(all.at(-1).end<b)return row(label,'<span class="mut">hinnat puuttuvat</span>');
    const w=cheapest(all.filter(p=>p.start>=a&&p.end<=b&&p.end>t),q);
@@ -227,6 +227,8 @@ let cards;try{cards=JSON.parse(localStorage.getItem(KEY))}catch{}
 const make=(type,title)=>({id:'c'+Math.random().toString(36).slice(2,9),type,title:title||TYPES[type].name,cfg:Object.fromEntries(TYPES[type].fields.map(f=>[f[0],f[3]]))});
 if(!Array.isArray(cards))cards=[make('price'),make('weather')];
 const live={};
+try{if(!localStorage.getItem(KEY+'-v6')){for(const c of cards)if(c.type==='sauna'&&c.cfg.to==='22:00')c.cfg.to='00:00';
+ localStorage.setItem(KEY,JSON.stringify(cards));localStorage.setItem(KEY+'-v6','1')}}catch{}
 try{if(!localStorage.getItem(KEY+'-v5')){for(const c of cards)if(c.type==='sauna'&&c.cfg.kw==='6')c.cfg.kw='8';
  localStorage.setItem(KEY,JSON.stringify(cards));localStorage.setItem(KEY+'-v5','1')}}catch{}
 try{if(!localStorage.getItem(KEY+'-v4')){if(!cards.some(c=>c.type==='sauna'))cards.push(make('sauna'));
