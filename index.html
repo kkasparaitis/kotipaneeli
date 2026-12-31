@@ -55,7 +55,7 @@ const hm=d=>d.toLocaleTimeString('fi-FI',{hour:'2-digit',minute:'2-digit'});
 const day=d=>d.toLocaleDateString('fi-FI',{weekday:'short',day:'numeric',month:'numeric'});
 const dec=n=>String(Math.round(n*10)/10).replace('.',',');
 const sky=k=>k==null?'🌡️':k===0?'☀️':k<=2?'⛅':k===3?'☁️':k<=48?'🌫️':k<=67?'🌧️':k<=77?'❄️':k<=82?'🌧️':k<=86?'🌨️':'⛈️';
-const ICON={price:'⚡',weather:'🌤️',ha:'🏠',calendar:'📆',frost:'🥶',grid:'🔌',rem:'🗓️',energy:'📈',wind:'💨',value:'📊',link:'🔗'};
+const ICON={price:'⚡',weather:'🌤️',ha:'🏠',ilp:'♨️',calendar:'📆',frost:'🥶',grid:'🔌',rem:'🗓️',energy:'📈',wind:'💨',value:'📊',link:'🔗'};
 const tile=(cls,html,style='')=>`<div class="tile ${cls}" style="${style}">${html}</div>`;
 const row=(a,b)=>`<div class="row"><span>${a}</span><span>${b}</span></div>`;
 async function json(url,opt){const r=await fetch(url,opt);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
@@ -192,12 +192,29 @@ TYPES.energy={name:'Kulutus ja kustannus',every:1,fields:[['power','Tehoanturi (
   const money=e!=null?`<b>${fmt(e)} €</b><span class="mut">tässä kuussa</span>`:m!=null&&avg!=null?`<b>noin ${fmt(m*avg/100)} €</b><span class="mut">arvio: kWh × keskihinta, ei perusmaksuja</span>`:'<span class="mut">Kustannus: ei tietoa</span>';
   return tile('t-rem wide',`<span>📈 Kulutus nyt</span><b>${p==null?'Ei tietoa':dec(p)+' '+unit(d.p)}</b><span class="mut">${m==null?'':'Kuukaudessa '+dec(m)+' '+unit(d.m)}</span>${money}`)}};
 
+// suositus samasta lämmitysaikataulusta kuin hintakortissa
+function pumpAdvice(){const pr=cards.find(x=>x.type==='price'),raw=pr&&live[pr.id]?.data;if(!raw)return null;
+ const c=pr.cfg,x=num(c.margin,0)+num(c.transfer,0)+num(c.tax,0),all=raw.map(p=>({...p,price:p.price+x})),t=new Date(),i=all.findIndex(p=>p.start<=t&&p.end>t);if(i<0)return null;
+ const m=heatPlan(all,Math.max(.5,num(c.limit,3)))[i],T=num(c.temp,21);return{temp:m==='save'?T-.5:T,mode:{pre:'Esilämmitys',save:'Säästö',norm:'Normaali'}[m]}}
+
+TYPES.ilp={name:'Ilmalämpöpumppu',every:.5,fields:[['id','Home Assistantin tunnus (climate.…), tyhjä jos ei vielä ole','text','']],
+ async load(c){const h=haCfg(c);if(!h||!c.id)return null;return haGet(h,'/api/states/'+encodeURIComponent(c.id))},
+ draw(c,d){const a=pumpAdvice(),adv=a?`Suositus nyt: ${dec(a.temp)} °C (${a.mode})`:'Suositus: odottaa hintatietoja';
+  if(!d)return tile('',`<span>♨️ ${esc(c._title)}</span><b>${a?dec(a.temp)+' °C':'–'}</b><span class="mut">${adv}. Säädä Toshiban sovelluksesta tai kaukosäätimellä.</span>`);
+  const at=d.attributes||{},set=at.temperature,off=d.state==='off',gone=/unavailable|unknown/.test(d.state);
+  if(gone)return tile('',`<span>♨️ ${esc(c._title)}</span><b>Ei yhteyttä</b><span class="mut">${adv}</span>`);
+  return tile('',`<div class="row"><span>♨️ ${esc(c._title)}</span><button class="${off?'':'on'}" data-act="mode|${off?'heat':'off'}">${off?'Pois':'Päällä'}</button></div><div class="row"><button data-act="set|${+set-.5}" ${set==null?'disabled':''}>−</button><b>${set==null?'–':dec(+set)+' °C'}</b><button data-act="set|${+set+.5}" ${set==null?'disabled':''}>+</button></div><span class="mut">${at.current_temperature!=null?'Huoneessa '+dec(+at.current_temperature)+' °C · ':''}${adv}</span>`)},
+ async act(c,a){const h=haCfg(c),[k,v]=a.split('|');
+  await json(h.url.replace(/\/+$/,'')+'/api/services/climate/'+(k==='set'?'set_temperature':'set_hvac_mode'),{method:'POST',headers:{Authorization:'Bearer '+h.token,'Content-Type':'application/json'},body:JSON.stringify({entity_id:c.id,...(k==='set'?{temperature:+v}:{hvac_mode:v})})})}};
+
 // ---------- YDIN ----------
 const KEY='kotipaneeli';
 let cards;try{cards=JSON.parse(localStorage.getItem(KEY))}catch{}
 const make=(type,title)=>({id:'c'+Math.random().toString(36).slice(2,9),type,title:title||TYPES[type].name,cfg:Object.fromEntries(TYPES[type].fields.map(f=>[f[0],f[3]]))});
 if(!Array.isArray(cards))cards=[make('price'),make('weather')];
 const live={};
+try{if(!localStorage.getItem(KEY+'-v3')){if(!cards.some(c=>c.type==='ilp'))cards.push(make('ilp'));
+ localStorage.setItem(KEY,JSON.stringify(cards));localStorage.setItem(KEY+'-v3','1')}}catch{}
 try{if(!localStorage.getItem(KEY+'-v2')){for(const t of ['frost','grid','rem'])if(!cards.some(c=>c.type===t))cards.push(make(t,t==='rem'?'Jäteastiat':''));
  localStorage.setItem(KEY,JSON.stringify(cards));localStorage.setItem(KEY+'-v2','1')}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cards))}catch{alert('Selain ei salli tallennusta.')}};
@@ -208,8 +225,8 @@ function draw(c){const el=$(c.id+'-b'),s=live[c.id]||{},T=TYPES[c.type];if(!el)r
  catch(e){h=note('Näyttäminen ei onnistunut: '+esc(e.message))}
  el.innerHTML=h}
 async function load(c){const T=TYPES[c.type];if(!T.load)return draw(c);const s=live[c.id]??={},run=s.run=(s.run||0)+1;s.at=Date.now();
- try{const d=await T.load(c.cfg);if(run!==s.run)return;s.data=d;s.error=''}catch(e){if(run!==s.run)return;s.error=e.message}draw(c);cards.filter(x=>x.type==='frost').forEach(draw)}
-const PAGE={price:'home',weather:'home',ha:'dev',energy:'dev'};
+ try{const d=await T.load(c.cfg);if(run!==s.run)return;s.data=d;s.error=''}catch(e){if(run!==s.run)return;s.error=e.message}draw(c);cards.filter(x=>x.type==='frost'||x.type==='ilp').forEach(draw)}
+const PAGE={price:'home',weather:'home',ha:'dev',ilp:'dev',energy:'dev'};
 function build(){$('cards').innerHTML=cards.map(c=>`<div class="cont" data-p="${PAGE[c.type]||'info'}" data-id="${esc(c.id)}" id="${esc(c.id)}-b"></div>`).join('');
  $('forms').innerHTML=cards.map(c=>`<section data-id="${esc(c.id)}"><h2>${ICON[c.type]} ${esc(c.title)}</h2><label>Otsikko<input data-k="_title" value="${esc(c.title)}"></label>
 ${TYPES[c.type].fields.map(f=>`<label>${f[1]}<input data-k="${f[0]}" type="${f[2]}" step="any" autocomplete="off" value="${esc(c.cfg[f[0]])}"></label>`).join('')}
