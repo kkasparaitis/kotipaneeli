@@ -2,285 +2,273 @@
   "wind": [
     {
       "datasetId": 245,
-      "startTime": "2027-01-01T17:45:00.000Z",
-      "endTime": "2027-01-01T18:00:00.000Z",
-      "value": 1431.2
-    },
-    {
-      "datasetId": 245,
-      "startTime": "2027-01-01T18:00:00.000Z",
-      "endTime": "2027-01-01T18:15:00.000Z",
-      "value": 1514.5
-    },
-    {
-      "datasetId": 245,
       "startTime": "2027-01-01T18:15:00.000Z",
       "endTime": "2027-01-01T18:30:00.000Z",
-      "value": 1535.8
+      "value": 1543.4
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T18:30:00.000Z",
       "endTime": "2027-01-01T18:45:00.000Z",
-      "value": 1560.9
+      "value": 1568.3
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T18:45:00.000Z",
       "endTime": "2027-01-01T19:00:00.000Z",
-      "value": 1591.9
+      "value": 1599.2
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T19:00:00.000Z",
       "endTime": "2027-01-01T19:15:00.000Z",
-      "value": 1633
+      "value": 1628.2
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T19:15:00.000Z",
       "endTime": "2027-01-01T19:30:00.000Z",
-      "value": 1670.6
+      "value": 1665.9
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T19:30:00.000Z",
       "endTime": "2027-01-01T19:45:00.000Z",
-      "value": 1704.7
+      "value": 1700
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T19:45:00.000Z",
       "endTime": "2027-01-01T20:00:00.000Z",
-      "value": 1736.9
+      "value": 1732.3
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T20:00:00.000Z",
       "endTime": "2027-01-01T20:15:00.000Z",
-      "value": 1798
+      "value": 1792.7
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T20:15:00.000Z",
       "endTime": "2027-01-01T20:30:00.000Z",
-      "value": 1836.2
+      "value": 1830.7
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T20:30:00.000Z",
       "endTime": "2027-01-01T20:45:00.000Z",
-      "value": 1871
+      "value": 1865.6
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T20:45:00.000Z",
       "endTime": "2027-01-01T21:00:00.000Z",
-      "value": 1904.2
+      "value": 1898.8
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T21:00:00.000Z",
       "endTime": "2027-01-01T21:15:00.000Z",
-      "value": 1955.1
+      "value": 1949.9
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T21:15:00.000Z",
       "endTime": "2027-01-01T21:30:00.000Z",
-      "value": 1986.1
+      "value": 1981.1
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T21:30:00.000Z",
       "endTime": "2027-01-01T21:45:00.000Z",
-      "value": 2013
+      "value": 2008.1
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T21:45:00.000Z",
       "endTime": "2027-01-01T22:00:00.000Z",
-      "value": 2034.9
+      "value": 2030.1
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T22:00:00.000Z",
       "endTime": "2027-01-01T22:15:00.000Z",
-      "value": 2048.4
+      "value": 2043.7
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T22:15:00.000Z",
       "endTime": "2027-01-01T22:30:00.000Z",
-      "value": 2061.6
+      "value": 2057.1
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T22:30:00.000Z",
       "endTime": "2027-01-01T22:45:00.000Z",
-      "value": 2068.8
+      "value": 2064.4
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T22:45:00.000Z",
       "endTime": "2027-01-01T23:00:00.000Z",
-      "value": 2068
+      "value": 2063.7
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T23:00:00.000Z",
       "endTime": "2027-01-01T23:15:00.000Z",
-      "value": 2041.2
+      "value": 2037.1
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T23:15:00.000Z",
       "endTime": "2027-01-01T23:30:00.000Z",
-      "value": 2059.6
+      "value": 2055.6
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T23:30:00.000Z",
       "endTime": "2027-01-01T23:45:00.000Z",
-      "value": 2081
+      "value": 2077.2
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-01T23:45:00.000Z",
       "endTime": "2027-01-02T00:00:00.000Z",
-      "value": 2098.7
+      "value": 2095
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T00:00:00.000Z",
       "endTime": "2027-01-02T00:15:00.000Z",
-      "value": 2145.2
+      "value": 2141.6
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T00:15:00.000Z",
       "endTime": "2027-01-02T00:30:00.000Z",
-      "value": 2164.6
+      "value": 2161.1
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T00:30:00.000Z",
       "endTime": "2027-01-02T00:45:00.000Z",
-      "value": 2191.2
+      "value": 2187.9
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T00:45:00.000Z",
       "endTime": "2027-01-02T01:00:00.000Z",
-      "value": 2226
+      "value": 2222.8
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T01:00:00.000Z",
       "endTime": "2027-01-02T01:15:00.000Z",
-      "value": 2291.7
+      "value": 2288.6
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T01:15:00.000Z",
       "endTime": "2027-01-02T01:30:00.000Z",
-      "value": 2326.3
+      "value": 2323.3
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T01:30:00.000Z",
       "endTime": "2027-01-02T01:45:00.000Z",
-      "value": 2355.4
+      "value": 2352.6
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T01:45:00.000Z",
       "endTime": "2027-01-02T02:00:00.000Z",
-      "value": 2383.6
+      "value": 2380.9
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T02:00:00.000Z",
       "endTime": "2027-01-02T02:15:00.000Z",
-      "value": 2419.2
+      "value": 2416.7
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T02:15:00.000Z",
       "endTime": "2027-01-02T02:30:00.000Z",
-      "value": 2434
+      "value": 2431.5
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T02:30:00.000Z",
       "endTime": "2027-01-02T02:45:00.000Z",
-      "value": 2448.6
+      "value": 2446.3
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T02:45:00.000Z",
       "endTime": "2027-01-02T03:00:00.000Z",
-      "value": 2463.1
+      "value": 2460.9
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T03:00:00.000Z",
       "endTime": "2027-01-02T03:15:00.000Z",
-      "value": 2477.5
+      "value": 2475.4
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T03:15:00.000Z",
       "endTime": "2027-01-02T03:30:00.000Z",
-      "value": 2493.8
+      "value": 2491.9
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T03:30:00.000Z",
       "endTime": "2027-01-02T03:45:00.000Z",
-      "value": 2491.3
+      "value": 2489.4
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T03:45:00.000Z",
       "endTime": "2027-01-02T04:00:00.000Z",
-      "value": 2470.1
+      "value": 2468.1
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T04:00:00.000Z",
       "endTime": "2027-01-02T04:15:00.000Z",
-      "value": 2405.3
+      "value": 2403.4
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T04:15:00.000Z",
       "endTime": "2027-01-02T04:30:00.000Z",
-      "value": 2399
+      "value": 2397.2
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T04:30:00.000Z",
       "endTime": "2027-01-02T04:45:00.000Z",
-      "value": 2400.4
+      "value": 2398.7
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T04:45:00.000Z",
       "endTime": "2027-01-02T05:00:00.000Z",
-      "value": 2405.3
+      "value": 2403.8
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T05:00:00.000Z",
       "endTime": "2027-01-02T05:15:00.000Z",
-      "value": 2390.9
+      "value": 2389.6
     },
     {
       "datasetId": 245,
       "startTime": "2027-01-02T05:15:00.000Z",
       "endTime": "2027-01-02T05:30:00.000Z",
-      "value": 2413.1
+      "value": 2412.4
     },
     {
       "datasetId": 245,
@@ -1721,12 +1709,24 @@
       "startTime": "2027-01-04T17:15:00.000Z",
       "endTime": "2027-01-04T17:30:00.000Z",
       "value": 1265.6
+    },
+    {
+      "datasetId": 245,
+      "startTime": "2027-01-04T17:30:00.000Z",
+      "endTime": "2027-01-04T17:45:00.000Z",
+      "value": 1311.7
+    },
+    {
+      "datasetId": 245,
+      "startTime": "2027-01-04T17:45:00.000Z",
+      "endTime": "2027-01-04T18:00:00.000Z",
+      "value": 1357.3
     }
   ],
   "grid": {
     "datasetId": 336,
-    "startTime": "2027-01-01T17:33:00.000Z",
-    "endTime": "2027-01-01T17:36:00.000Z",
+    "startTime": "2027-01-01T18:03:00.000Z",
+    "endTime": "2027-01-01T18:06:00.000Z",
     "value": 0
   }
 }
