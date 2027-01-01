@@ -72,6 +72,11 @@ nav{background:#10141cee;border-top:1px solid #ffffff12}nav button{border-radius
  .t-hero .big{font-size:56px!important}.t-weather .big{font-size:34px!important}.t-weather .days>div{margin:0 1px;font-size:11px}.t-weather .days .mut{font-size:11px}}
 @media(min-width:900px) and (max-height:700px) and (orientation:landscape){.t-act .state{font-size:24px}.when{font-size:18px}.t-act button{padding:2px 10px}.strip{height:8px}}
 @media(min-width:900px) and (orientation:landscape){main[data-page=home]:has(.tile.alert) .t-act .state{font-size:24px}main[data-page=home]:has(.tile.alert) .when{font-size:17px}main[data-page=home]:has(.tile.alert) .t-act .strip{display:none}main[data-page=home]:has(.tile.alert) .t-act button{padding:2px 10px}}
+.mini{display:flex;align-items:flex-end;gap:1px;height:46px;min-height:24px;flex:1 1 24px;position:relative}.mini i{flex:1;background:#ffffff2e;border-radius:2px 2px 0 0}.mini i.over{background:#e65a4d77}.mini i.sel{background:var(--a)}.go .mini i.sel{background:#fff}.mini u{position:absolute;left:0;right:0;border-top:1px dashed #ff9a62}
+.axis{justify-content:space-between;font-size:11px}.warn{color:#ffb86b;font-size:13px}.mark{display:flex;gap:1px;height:5px;flex:none}.mark i{flex:1}.tile b.dot{font-size:inherit}
+@media(min-width:900px) and (orientation:landscape){.t-act .mini{height:auto}}
+@media(min-width:900px) and (max-height:700px) and (orientation:landscape){.axis{display:none}.mark{height:3px}}
+@media(min-width:900px) and (max-height:700px) and (orientation:landscape){main[data-page=home]:has(.tile.alert) .t-act .mini{display:none}}
 </style></head><body>
 <main id="cards" data-page="home"></main>
 <div id="settings" hidden><section><h1>Asetukset</h1></section><div id="forms"></div>
@@ -117,7 +122,7 @@ function coldFactor(date,limit){const w=cards.find(x=>x.type==='weather'),d=w&&l
  return i<0||min==null?1:Math.min(1,Math.max(0,(min-limit)/10))}
 TYPES.price={name:'Pörssisähkö',every:15,
  fields:[['margin','Marginaali snt','number','0.60'],['transfer','Siirto snt','number','0'],['tax','Sähkövero snt','number','0'],
-  ['boiler','Varaaja, h','number','3'],['car','Auton lataus, h','number','4'],['ready','Auto valmis klo','time','07:00'],
+  ['boiler','Varaaja, h','number','3'],['car','Auton lataus, h','number','4'],['ready','Auto valmis klo','time','07:00'],['carMax','Auton latauksen hintakatto, snt (0 = ei kattoa)','number','15'],['boilerBy','Varaaja lämmin viimeistään klo','time','07:00'],
   ['temp','Lämpötila °C','number','21'],['boost','Esilämmitys +°C','number','1'],['drop','Pudotus −°C','number','2'],['limit','Säästöraja snt','number','3'],['cold','Ei pudotusta, kun pakkasta °C','number','-20']],
  async load(){// rajapinta ei salli selainhakua: GitHub Actions tallentaa hinnat tähän tiedostoon
   const d=await json('https://raw.githubusercontent.com/kkasparaitis/kotipaneeli/main/prices.json?t='+Math.floor(Date.now()/3e5));
@@ -140,12 +145,25 @@ TYPES.price={name:'Pörssisähkö',every:15,
    if(h&&h.id===id&&h.s<=+t&&h.e>+t)return{start:new Date(h.s),end:new Date(h.e),avg:h.avg};
    if(w)try{localStorage.setItem(key,JSON.stringify({id,s:+w.start,e:+w.end,avg:w.avg}))}catch{}return w};
   const until=d=>{const m=Math.max(1,Math.round((d-t)/6e4));return m<60?m+' min':Math.floor(m/60)+' h '+(m%60?m%60+' min':'')};
-  const action=(k,icon,title,color,verb)=>{let l=fut,txt='',dl='';
-   if(k==='car'&&c.ready){const [H,Mi]=c.ready.split(':').map(Number),d=new Date(t);d.setHours(H,Mi,0,0);if(d<=t)d.setDate(d.getDate()+1);dl=c.ready;
-    if(all.at(-1).end<d)txt='Odottaa hintoja';else l=fut.filter(p=>p.end<=d)}
-   const q=Math.round(num(c[k],0)*4),w=!txt&&q>0&&hold(k,q,dl,cheapest(l,q)),on=w&&w.start<=t&&w.end>t;
+  const picked={};
+  const action=(k,icon,title,color,verb)=>{let l=fut,txt='',dl='',note='';
+   const q=Math.round(num(c[k],0)*4),cap=k==='car'?num(c.carMax,15):0,by=k==='car'?c.ready:c.boilerBy;
+   if(by){const [H,Mi]=by.split(':').map(Number),d=new Date(t);d.setHours(H,Mi,0,0);
+    // varaajalle seuraava takaraja, johon koko lämmitys vielä mahtuu
+    if(d<=t||(k==='boiler'&&d-t<q*9e5))d.setDate(d.getDate()+1);dl=by;
+    if(k==='car'&&all.at(-1).end<d)txt='Odottaa hintoja';else l=fut.filter(p=>p.end<=d)}
+   const ok=cap>0?l.filter(p=>p.price<=cap):l;let w=null,n=q;
+   if(!txt&&q>0){w=cheapest(ok,n);
+    while(!w&&cap>0&&n>4)w=cheapest(ok,--n);   // koko aika ei mahdu katon alle: näytä pisin jakso
+    w=hold(k,q,dl+'|'+cap,w);
+    if(w&&cap>0){const got=(w.end-w.start)/36e5;if(got<q/4)note=`Katon alle mahtuu vain ${dec(got)} h / ${dec(q/4)} h`}
+    else if(!w&&cap>0&&l.length)txt='Hinta yli katon'}
+   if(w)picked[k]=w;
+   const on=w&&w.start<=t&&w.end>t,top=Math.max(...l.map(p=>p.price),cap,1);
+   const mini=!txt.startsWith('Odottaa')&&l.length?`<div class="mini" style="--a:${color}">${l.map(p=>`<i class="${w&&p.start>=w.start&&p.end<=w.end?'sel':cap>0&&p.price>cap?'over':''}" style="height:${Math.max(6,p.price/top*100)}%"></i>`).join('')}${cap>0?`<u style="bottom:${cap/top*100}%"></u>`:''}</div><div class="row mut axis"><span>nyt</span><span>${by?'valmis '+by:hm(l.at(-1).end)}</span></div>`:'';
+   const sub=w?`${on?'päättyy '+until(w.end)+' päästä':'alkaa '+until(w.start)+' päästä · '+day(w.start)} · ${fmt(w.avg)} snt`:txt.startsWith('Odottaa')?'Huomisen hinnat julkaistaan yleensä iltapäivällä.':txt?`Ei yhtenäistä tuntia alle ${fmt(cap)} snt ennen klo ${by}`:'';
    return tile('t-act wide'+(on?' go':''),head(icon,title,color)+`<div class="state">${on?verb+' nyt':w?'Odota':txt||'Ei sopivaa aikaa'}</div>`+
-    (w?`<div class="when">${hm(w.start)}–${hm(w.end)}</div><span class="mut">${on?'päättyy '+until(w.end)+' päästä':'alkaa '+until(w.start)+' päästä · '+day(w.start)} · ${fmt(w.avg)} snt</span>`:`<span class="mut">${txt?'Huomisen hinnat julkaistaan yleensä iltapäivällä.':''}</span>`))};
+    (w?`<div class="when">${hm(w.start)}–${hm(w.end)}</div>`:'')+mini+`<span class="mut">${sub}</span>`+(note?`<span class="warn">${note}</span>`:''))};
   const next=seg[1],word={pre:'Nosta lämpöä',save:'Laske lämpöä',norm:'Pidä normaalina'};
   const heat=tile('t-act wide heat-'+now.m,head('flame','Lämmitys','#ff9a62')+`<div class="state" style="color:var(--${cf[1]})">${word[now.m]}</div>`+
    `<div class="row"><div><div class="when">${dec(cf[2])}°</div><span class="mut">patterit</span></div><div><div class="when">${dec(cf[3])}°</div><span class="mut">pumppu</span></div><div class="row"><button data-act="temp|-0.5" aria-label="Tavoite alas">−</button><button data-act="temp|0.5" aria-label="Tavoite ylös">+</button></div></div>`+
@@ -160,7 +178,7 @@ TYPES.price={name:'Pörssisähkö',every:15,
   return tile('t-hero hero wide',head('bolt',label,'#fff')+`<div class="big">${cur?fmt(cur.price):'–'}</div><span>snt/kWh</span><span class="mut" style="color:#fff">Lämmitys: ${cf[0]}${f0<1?' · pakkasen vuoksi pienempi pudotus':''}</span>`,`--c:var(--${level})`)+
   action('car','car','Auton lataus','#a78bfa','Lataa')+action('boiler','drop','Lämminvesivaraaja','#5cc8ff','Lämmitä')+heat+
   tile('t-tomorrow wide',tom)+
-  tile('t-chart wide',head('bolt','Hinta','#e0a72c')+`<div class="chartbox"><div class="chart">${fut.map(p=>`<i title="${hm(p.start)}: ${fmt(p.price)}" style="height:${Math.max(3,p.price/max*100)}%;background:var(--${lv(p.price)})"></i>`).join('')}</div><div class="avg" style="bottom:${fut.reduce((a,p)=>a+p.price,0)/fut.length/max*100}%"><span>keskiarvo ${fmt(fut.reduce((a,p)=>a+p.price,0)/fut.length)}</span></div></div><div class="row mut">${[0,.25,.5,.75].map(x=>`<span>${hm(fut[fut.length*x|0].start)}</span>`).join('')}<span>${hm(fut.at(-1).end)}</span></div><span class="mut">Ylin ${fmt(max)} snt · Porssisahko.net</span>`)}};
+  tile('t-chart wide',head('bolt','Hinta','#e0a72c')+`<div class="chartbox"><div class="chart">${fut.map(p=>`<i title="${hm(p.start)}: ${fmt(p.price)}" style="height:${Math.max(3,p.price/max*100)}%;background:var(--${lv(p.price)})"></i>`).join('')}</div><div class="avg" style="bottom:${fut.reduce((a,p)=>a+p.price,0)/fut.length/max*100}%"><span>keskiarvo ${fmt(fut.reduce((a,p)=>a+p.price,0)/fut.length)}</span></div></div>${[['car','#a78bfa','Auto'],['boiler','#5cc8ff','Varaaja']].filter(([k])=>picked[k]).map(([k,col,n])=>`<div class="mark" title="${n}">${fut.map(p=>`<i${p.start>=picked[k].start&&p.end<=picked[k].end?` style="background:${col}"`:''}></i>`).join('')}</div>`).join('')}<div class="row mut">${[0,.25,.5,.75].map(x=>`<span>${hm(fut[fut.length*x|0].start)}</span>`).join('')}<span>${hm(fut.at(-1).end)}</span></div><span class="mut">${picked.car?'<b class="dot" style="color:#a78bfa">■</b> auto ':''}${picked.boiler?'<b class="dot" style="color:#5cc8ff">■</b> varaaja · ':''}Ylin ${fmt(max)} snt · Porssisahko.net</span>`)}};
 
 TYPES.weather={name:'Sää',every:30,fields:[['city','Paikkakunta','text','']],
  async load(c){if(!c.city)return null;const g=await json('https://geocoding-api.open-meteo.com/v1/search?count=1&language=fi&name='+encodeURIComponent(c.city));
@@ -292,6 +310,7 @@ let cards;try{cards=JSON.parse(localStorage.getItem(KEY))}catch{}
 const make=(type,title)=>({id:'c'+Math.random().toString(36).slice(2,9),type,title:title||TYPES[type].name,cfg:Object.fromEntries(TYPES[type].fields.map(f=>[f[0],f[3]]))});
 if(!Array.isArray(cards))cards=[make('price'),make('weather')];
 const live={};
+for(const c of cards)if(TYPES[c.type])for(const f of TYPES[c.type].fields)c.cfg[f[0]]??=f[3];
 try{if(!localStorage.getItem(KEY+'-v8')){if(!cards.some(c=>c.type==='wind'))cards.push(make('wind'));
  localStorage.setItem(KEY,JSON.stringify(cards));localStorage.setItem(KEY+'-v8','1')}}catch{}
 try{if(!localStorage.getItem(KEY+'-v7')){if(!cards.some(c=>c.type==='wash'))cards.push(make('wash'));
